@@ -12,7 +12,7 @@ import time
 from dataclasses import dataclass
 from pathlib import Path
 from urllib.error import HTTPError
-from urllib.parse import urlsplit
+from urllib.parse import urlencode, urlsplit
 from urllib.request import HTTPRedirectHandler, Request, build_opener
 
 
@@ -349,6 +349,25 @@ def _https_url(name: str) -> str:
     return value.rstrip("/")
 
 
+def workflow_run_pr(github: JsonApi, repository: str, workflow_run: dict) -> int | None:
+    if workflow_run.get("event") != "pull_request" or workflow_run.get("conclusion") != "success":
+        return None
+    if workflow_run.get("path") != ".github/workflows/api-impact-request.yml":
+        return None
+    head = workflow_run.get("head_sha")
+    branch = workflow_run.get("head_branch")
+    owner = ((workflow_run.get("head_repository") or {}).get("owner") or {}).get("login")
+    if not isinstance(head, str) or not _SHA.fullmatch(head) or not branch or not owner:
+        return None
+    query = urlencode({"state": "open", "head": f"{owner}:{branch}", "per_page": 100})
+    candidates = github.request("GET", f"/repos/{repository}/pulls?{query}")
+    matches = [pull["number"] for pull in candidates if pull.get("head", {}).get("sha") == head]
+    associated = {pull["number"] for pull in (workflow_run.get("pull_requests") or [])}
+    if associated:
+        matches = [number for number in matches if number in associated]
+    return matches[0] if len(matches) == 1 else None
+
+
 def main() -> int:
     try:
         event = json.loads(Path(os.environ["GITHUB_EVENT_PATH"]).read_bytes())
@@ -357,8 +376,6 @@ def main() -> int:
         service = os.environ.get("API_IMPACT_SERVICE_ID", "")
         spec = os.environ.get("API_IMPACT_SPEC_PATH") or "openapi.json"
         lookback = int(os.environ.get("API_IMPACT_LOOKBACK_DAYS") or 14)
-        if not re.fullmatch(r"[1-9][0-9]{0,9}", str(number_value)):
-            raise WorkflowError("Provide a valid GitHub pull request number.")
         if not re.fullmatch(r"[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+", repository):
             raise WorkflowError("GITHUB_REPOSITORY must identify the base repository.")
         if not re.fullmatch(r"[A-Za-z0-9_-]{1,64}", service):
@@ -372,6 +389,13 @@ def main() -> int:
 
         github = JsonApi(_https_url("GITHUB_API_URL"), os.environ["GITHUB_TOKEN"], "GitHub", github=True)
         impact = JsonApi(_https_url("API_IMPACT_URL"), os.environ["API_IMPACT_REPORT_TOKEN"], "the impact backend")
+        if event.get("workflow_run") is not None:
+            number_value = workflow_run_pr(github, repository, event["workflow_run"])
+            if number_value is None:
+                print("The completed request does not identify exactly one current open pull request.")
+                return 0
+        if not re.fullmatch(r"[1-9][0-9]{0,9}", str(number_value)):
+            raise WorkflowError("Provide a valid GitHub pull request number.")
         source = MergeSource(f"{_https_url('GITHUB_SERVER_URL')}/{repository}.git", os.environ["GITHUB_TOKEN"])
         return run(PullRequest(github, repository, int(number_value)), impact, source, service, spec, lookback)
     except WorkflowError as exc:
