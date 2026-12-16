@@ -6,6 +6,7 @@ const cors = require('cors');
 const helmet = require('helmet');
 const morgan = require('morgan');
 const rateLimit = require('express-rate-limit');
+const { observeProbeJson } = require('./middleware/apiImpact');
 
 const connectDB = require('./config/database');
 const { initSupabase } = require('./config/supabase');
@@ -77,7 +78,7 @@ app.use('/api/webhooks', webhookRoutes);
 app.use('/api/badges', badgeRoutes);
 
 // Health check / diagnostics
-app.get('/api/health', (req, res) => {
+app.get('/api/health', observeProbeJson('/api/health', ['/status']), (req, res) => {
   const mongoose = require('mongoose');
   const dbState = ['disconnected', 'connected', 'connecting', 'disconnecting'];
 

@@ -1,5 +1,6 @@
 const express = require('express');
 const auth = require('../middleware/auth');
+const { observeAccountJson } = require('../middleware/apiImpact');
 const Review = require('../models/Review');
 const Repository = require('../models/Repository');
 const User = require('../models/User');
@@ -54,7 +55,11 @@ router.get('/', auth, async (req, res) => {
 });
 
 // Dashboard summary
-router.get('/summary', auth, async (req, res) => {
+router.get('/summary', auth, observeAccountJson(
+  '/api/analytics/summary',
+  ['/avgRiskScore', '/totalReviews'],
+  (req) => req.user?._id?.toString(),
+), async (req, res) => {
   try {
     const userId = req.user._id;
     const [totalReviews, repos, user, recentReviews] = await Promise.all([
