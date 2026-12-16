@@ -12,7 +12,7 @@ import time
 from dataclasses import dataclass
 from pathlib import Path
 from urllib.error import HTTPError
-from urllib.parse import urlencode, urlsplit
+from urllib.parse import quote, urlencode, urlsplit
 from urllib.request import HTTPRedirectHandler, Request, build_opener
 
 
@@ -110,7 +110,17 @@ class PullRequest:
         return f"{self.repo_path}/issues/{self.number}/comments"
 
     def get(self) -> dict:
-        return self.api.request("GET", f"{self.repo_path}/pulls/{self.number}")
+        pull = self.api.request("GET", f"{self.repo_path}/pulls/{self.number}")
+        if pull.get("state") != "open":
+            return pull
+        base = pull.get("base") or {}
+        branch = base.get("ref")
+        base_repository = (base.get("repo") or {}).get("full_name")
+        if not isinstance(branch, str) or not branch or (base_repository or "").lower() != self.repository.lower():
+            raise WorkflowError("The pull request's target branch could not be resolved.")
+        current = self.api.request("GET", f"{self.repo_path}/git/ref/heads/{quote(branch)}")
+        # Pull metadata can retain an older base SHA after the target branch advances.
+        return {**pull, "base": {**base, "sha": current["object"]["sha"]}}
 
     def find_comment(self, marker: str) -> int | None:
         page = 1
