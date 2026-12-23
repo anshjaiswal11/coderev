@@ -1,9 +1,14 @@
-# CodeRev AI — AI-Powered Code Review Platform
+# CodeRev AI — AI Code Review for GitHub PRs
 
-> **Automated, real-time AI code reviews integrated directly into your GitHub workflow.**  
-> Built to cut review turnaround by 70% while catching bugs, security issues, and tech debt before they ship.
+> **For recruiters:** Automated AI review inside the GitHub workflow — PR diffs are fetched, queued, analysed, and streamed back as structured feedback in real time.
 
-![CodeRev AI Banner](https://img.shields.io/badge/Status-Live-brightgreen?style=for-the-badge)
+**Problem:** Manual reviews are slow and inconsistent; PRs pile up and security issues slip through.
+**What I built:** GitHub PR integration, real-time WebSocket streaming of review feedback, multi-model AI via OpenRouter, secrets detection in diffs, and PR risk scoring.
+**Stack:** Node.js · Express · React · MongoDB · Redis · Socket.IO · GitHub API
+**Run it:** `npm run install:all` then `npm run dev` (frontend :5173, backend :5000) — see *Setup & Installation* below.
+**Author:** Ansh Jaiswal — Software Developer Intern @ AetherNova, B.Tech CSE 2027, LPU · [LinkedIn](https://www.linkedin.com/in/anshjais)
+
+---
 ![React](https://img.shields.io/badge/React_18-61DAFB?style=for-the-badge&logo=react&logoColor=black)
 ![Node.js](https://img.shields.io/badge/Node.js-339933?style=for-the-badge&logo=nodedotjs&logoColor=white)
 ![MongoDB](https://img.shields.io/badge/MongoDB-47A248?style=for-the-badge&logo=mongodb&logoColor=white)
