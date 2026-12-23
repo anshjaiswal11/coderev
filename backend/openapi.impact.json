@@ -23,11 +23,7 @@
               "application/json": {
                 "schema": {
                   "type": "object",
-                  "properties": {
-                    "status": {
-                      "type": "string"
-                    }
-                  },
+                  "properties": {},
                   "additionalProperties": true
                 }
               }
@@ -51,9 +47,6 @@
                 "schema": {
                   "type": "object",
                   "properties": {
-                    "avgRiskScore": {
-                      "type": "integer"
-                    },
                     "totalReviews": {
                       "type": "integer"
                     }
